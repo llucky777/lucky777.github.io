@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <meta name="google-site-verification" content="aa616cbe8a69b1ed" />
+    <title>llucky777.github.io - LUCKY 777 LIVE</title>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background-color: #4a0000; margin: 0; padding: 0; font-family: Arial, sans-serif; display: flex; justify-content: center; }
+        .main-wrapper { width: 100%; max-width: 500px; background-color: #7a0000; min-height: 100vh; box-shadow: 0 0 20px rgba(0,0,0,0.5); padding-bottom: 50px; }
+        .header { background: #000; padding: 20px 10px; text-align: center; border-bottom: 4px solid #ffd700; }
+        .logo { font-size: 35px; color: #ffd700; font-weight: 900; margin: 0; text-shadow: 2px 2px #000; letter-spacing: 2px; }
+        .date-bar { background: #ffd700; color: #000; padding: 10px; text-align: center; font-weight: bold; font-size: 16px; text-transform: uppercase; border-bottom: 2px solid #000; }
+        .timer-section { background: #111; margin: 15px; padding: 20px; border: 2px solid #ffd700; border-radius: 8px; text-align: center; }
+        .next-label { color: #ffd700; font-size: 13px; font-weight: bold; margin-bottom: 10px; display: block; }
+        #countdownDisplay { color: #fff; font-size: 32px; font-weight: 900; font-family: 'Courier New', monospace; display: block; }
+        #nextTimeTarget { color: #aaa; font-size: 12px; margin-top: 8px; display: block; }
+        .search-area { text-align: center; padding: 15px; background: rgba(0,0,0,0.2); }
+        input[type="date"] { padding: 8px; font-size: 14px; border-radius: 4px; border: none; font-weight: bold; }
+        .search-btn { background: #ffd700; color: #000; padding: 8px 15px; border: none; border-radius: 4px; font-weight: 900; cursor: pointer; }
+        .table-container { padding: 10px; }
+        .result-table { width: 100%; border-collapse: collapse; background: #fff; color: #000; text-align: center; border-radius: 5px; overflow: hidden; }
+        .result-table th { background: #ffd700; color: #000; padding: 12px 5px; font-size: 14px; border: 1px solid #000; }
+        .result-table td { border: 1px solid #ccc; padding: 12px 5px; font-size: 20px; font-weight: 900; }
+        .time-col { background: #8b0000; color: #fff !important; width: 100px; }
+        footer { text-align: center; color: #fff; padding: 40px 10px; font-size: 12px; opacity: 0.7; }
+    </style>
+</head>
+<body>
+
+<div class="main-wrapper">
+    <div class="header">
+        <h1 class="logo">LUCKY 777</h1>
+        <div style="color: #fff; font-size: 11px; margin-top: 5px; font-weight: bold;">llucky777.github.io</div>
+    </div>
+    <div class="date-bar" id="currentDayDisplay">TODAY: --/--/----</div>
+    <div class="timer-section">
+        <span class="next-label" id="timerLabel">NEXT RESULT COUNTDOWN</span>
+        <span id="countdownDisplay">00:00:00</span>
+        <span id="nextTimeTarget">TARGET: --:-- --</span>
+    </div>
+    <div class="search-area">
+        <input type="date" id="searchDate">
+        <button class="search-btn" onclick="searchResult()">SEARCH</button>
+    </div>
+    <div class="table-container">
+        <table class="result-table">
+            <thead>
+                <tr><th class="time-col">TIME</th><th>A</th><th>B</th><th>C</th><th>D</th></tr>
+            </thead>
+            <tbody id="resultBody"></tbody>
+        </table>
+    </div>
+    <footer><p>&copy; 2026 llucky777.github.io | Official Results Portal</p></footer>
+</div>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyC7npaib3bcOy5rHCAduQnizEQ2BIe53no",
+        authDomain: "lucky-777-official.firebaseapp.com",
+        databaseURL: "https://lucky-777-official-default-rtdb.firebaseio.com",
+        projectId: "lucky-777-official",
+        appId: "1:882454930084:web:faa48f9c075def95d07c31"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const database = firebase.database();
+
+    let timerInterval;
+    let currentSystemDate = "";
+    let isManualTimer = false;
+
+    function updateSystemDate() {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        const todayStr = `${year}-${month}-${day}`;
+        if (todayStr !== currentSystemDate) {
+            currentSystemDate = todayStr;
+            const options = { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' };
+            document.getElementById('currentDayDisplay').innerText = "TODAY: " + now.toLocaleDateString('en-GB', options);
+            if(!document.getElementById('searchDate').value) startLiveUpdates(todayStr);
+        }
+    }
+
+    function autoScheduler() {
+        if(isManualTimer) return;
+        const now = new Date();
+        const hour = now.getHours();
+        const min = now.getMinutes();
+
+        if (hour >= 9 && hour < 21) {
+            let nextM = Math.ceil((min + 1) / 15) * 15;
+            let nextH = hour;
+            if (nextM >= 60) { nextM = 0; nextH++; }
+            
+            const period = nextH >= 12 ? "PM" : "AM";
+            let hDisp = nextH % 12 || 12;
+            const target = `${hDisp < 10 ? '0'+hDisp : hDisp}:${nextM < 10 ? '0'+nextM : nextM} ${period}`;
+            startCountdown(target, currentSystemDate);
+        } else {
+            document.getElementById('countdownDisplay').innerText = "CLOSED";
+            document.getElementById('countdownDisplay').style.color = "#ff3131";
+            document.getElementById('nextTimeTarget').innerText = "OPENS AT 09:00 AM";
+        }
+    }
+
+    function startCountdown(targetTime, targetDate) {
+        if(timerInterval) clearInterval(timerInterval);
+        document.getElementById('nextTimeTarget').innerText = "TARGET: " + targetTime;
+
+        timerInterval = setInterval(() => {
+            const now = new Date();
+            let [time, mod] = targetTime.split(' ');
+            let [h, m] = time.split(':');
+            h = parseInt(h);
+            if (h === 12) h = 0;
+            if (mod === 'PM') h += 12;
+            
+            const target = new Date(targetDate);
+            target.setHours(h, m, 0, 0);
+            
+            const diff = target.getTime() - now.getTime();
+            const display = document.getElementById('countdownDisplay');
+
+            if (diff <= 0) {
+                clearInterval(timerInterval);
+                display.innerText = "CHECK NOW!";
+                display.style.color = "#39ff14";
+                // 🔥 Reset Logic: 10 second baad automatic agla timer dhoondhega
+                setTimeout(() => { if(!isManualTimer) autoScheduler(); }, 10000);
+                return;
+            }
+
+            const hh = Math.floor(diff / 3600000);
+            const mm = Math.floor((diff % 3600000) / 60000);
+            const ss = Math.floor((diff % 60000) / 1000);
+            display.style.color = "#fff";
+            display.innerText = `${hh<10?'0'+hh:hh}:${mm<10?'0'+mm:mm}:${ss<10?'0'+ss:ss}`;
+        }, 1000);
+    }
+
+    function syncAdminTime() {
+        database.ref('app_settings/lucky777').on('value', (snap) => {
+            const val = snap.val();
+            if(val && val.nextResultTime) {
+                isManualTimer = true;
+                startCountdown(val.nextResultTime, val.nextResultDate || currentSystemDate);
+            } else {
+                isManualTimer = false;
+                autoScheduler();
+            }
+        });
+    }
+
+    function startLiveUpdates(dateStr) {
+        const body = document.getElementById('resultBody');
+        database.ref('results/' + dateStr).on('value', (snap) => {
+            const data = snap.val();
+            if(!data) { body.innerHTML = "<tr><td colspan='5' style='padding:40px; color:#999; background:#fff;'>NO RESULTS</td></tr>"; return; }
+            body.innerHTML = "";
+            const times = Object.keys(data).sort().reverse();
+            const now = new Date();
+            times.forEach(t => {
+                const resT = new Date(`${dateStr} ${t}`);
+                if (dateStr !== currentSystemDate || now >= resT) {
+                    let row = `<tr><td class="time-col">${t}</td>`;
+                    const nums = data[t].numbers || [];
+                    for(let i=0; i<4; i++) row += `<td>${nums[i] || '--'}</td>`;
+                    body.innerHTML += row + "</tr>";
+                }
+            });
+        });
+    }
+
+    function searchResult() {
+        const d = document.getElementById('searchDate').value;
+        if(!d) return alert("Select Date");
+        startLiveUpdates(d);
+    }
+
+    window.onload = () => {
+        updateSystemDate();
+        syncAdminTime();
+        setInterval(updateSystemDate, 60000);
+        setInterval(() => { if(!document.getElementById('searchDate').value) startLiveUpdates(currentSystemDate); }, 30000);
+    };
+</script>
+</body>
+</html>
