@@ -27,16 +27,29 @@
         .result-table td { border: 1px solid #ccc; padding: 12px 5px; font-size: 20px; font-weight: 900; }
         .time-col { background: #8b0000; color: #fff !important; width: 100px; }
         footer { text-align: center; color: #fff; padding: 40px 10px; font-size: 12px; opacity: 0.7; }
+        /* ===== NEW YEAR 2027 ===== */
+        .ny-top { position: relative; overflow: hidden; }
+        #nyCanvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+        .ny-year { display: flex; justify-content: center; margin-bottom: 5px; }
+        .ny-year span { font-size: 80px; line-height: 1; font-weight: 900; padding: 0 4px; color: rgba(255,215,0,0.45); -webkit-text-stroke: 2px rgba(255,255,255,0.6); text-shadow: 0 0 22px rgba(255,215,0,0.9); animation: nyJump 1.6s ease-in-out infinite; }
+        .ny-year span:nth-child(2) { animation-delay: 0.15s; }
+        .ny-year span:nth-child(3) { animation-delay: 0.3s; }
+        .ny-year span:nth-child(4) { animation-delay: 0.45s; }
+        @keyframes nyJump { 0%, 100% { transform: translateY(0) scale(1); opacity: 0.65; } 50% { transform: translateY(-8px) scale(1.1); opacity: 1; } }
     </style>
 </head>
 <body>
 
 <div class="main-wrapper">
-    <div class="header">
-        <h1 class="logo">LUCKY 777</h1>
-        <div style="color: #fff; font-size: 11px; margin-top: 5px; font-weight: bold;">llucky777.github.io</div>
+    <div class="ny-top">
+        <div class="header">
+            <div class="ny-year"><span>2</span><span>0</span><span>2</span><span>7</span></div>
+            <h1 class="logo">LUCKY 777</h1>
+            <div style="color: #fff; font-size: 11px; margin-top: 5px; font-weight: bold;">llucky777.github.io</div>
+        </div>
+        <div class="date-bar" id="currentDayDisplay">TODAY: --/--/----</div>
+        <canvas id="nyCanvas"></canvas>
     </div>
-    <div class="date-bar" id="currentDayDisplay">TODAY: --/--/----</div>
     <div class="timer-section">
         <span class="next-label" id="timerLabel">NEXT RESULT COUNTDOWN</span>
         <span id="countdownDisplay">00:00:00</span>
@@ -96,7 +109,7 @@
             let nextM = Math.ceil((min + 1) / 15) * 15;
             let nextH = hour;
             if (nextM >= 60) { nextM = 0; nextH++; }
-            
+
             const period = nextH >= 12 ? "PM" : "AM";
             let hDisp = nextH % 12 || 12;
             const target = `${hDisp < 10 ? '0'+hDisp : hDisp}:${nextM < 10 ? '0'+nextM : nextM} ${period}`;
@@ -119,10 +132,10 @@
             h = parseInt(h);
             if (h === 12) h = 0;
             if (mod === 'PM') h += 12;
-            
+
             const target = new Date(targetDate);
             target.setHours(h, m, 0, 0);
-            
+
             const diff = target.getTime() - now.getTime();
             const display = document.getElementById('countdownDisplay');
 
@@ -189,5 +202,78 @@
         setInterval(() => { if(!document.getElementById('searchDate').value) startLiveUpdates(currentSystemDate); }, 30000);
     };
 </script>
+<!-- ===== NEW YEAR 2027 FIREWORKS START ===== -->
+<script>
+(function () {
+    const box = document.querySelector('.ny-top');
+    const canvas = document.getElementById('nyCanvas');
+    const ctx = canvas.getContext('2d');
+    const colors = ['#ffd700', '#ff3131', '#39ff14', '#00e5ff', '#ff4fd8', '#ffffff', '#ff9500'];
+    let rockets = [], sparks = [], w = 0, h = 0, wait = 0;
+
+    const pick = () => colors[Math.floor(Math.random() * colors.length)];
+
+    function resize() {
+        w = canvas.width = box.clientWidth;
+        h = canvas.height = box.clientHeight;
+    }
+
+    function burst(x, y, color) {
+        for (let i = 0; i < 55; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 0.5 + Math.random() * 3;
+            sparks.push({ x: x, y: y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: 1, color: color });
+        }
+    }
+
+    function animate() {
+        // purane nishaan dheere mitate hain, background transparent rehta hai
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = 'rgba(0,0,0,0.25)';
+        ctx.fillRect(0, 0, w, h);
+        ctx.globalCompositeOperation = 'source-over';
+
+        if (--wait <= 0) {
+            rockets.push({ x: w * (0.08 + Math.random() * 0.84), y: h, top: h * (0.15 + Math.random() * 0.4), color: pick() });
+            wait = 15 + Math.random() * 20;
+        }
+
+        rockets = rockets.filter(r => {
+            r.y -= 4;
+            ctx.globalAlpha = 0.9;
+            ctx.fillStyle = r.color;
+            ctx.beginPath();
+            ctx.arc(r.x, r.y, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+            if (r.y <= r.top) { burst(r.x, r.y, r.color); return false; }
+            return true;
+        });
+
+        sparks = sparks.filter(s => {
+            s.vx *= 0.97;
+            s.vy = s.vy * 0.97 + 0.04;
+            s.x += s.vx;
+            s.y += s.vy;
+            s.life -= 0.016;
+            if (s.life <= 0) return false;
+            ctx.globalAlpha = s.life * 0.75;
+            ctx.fillStyle = s.color;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, 2, 0, Math.PI * 2);
+            ctx.fill();
+            return true;
+        });
+
+        requestAnimationFrame(animate);
+    }
+
+    window.addEventListener('resize', resize);
+    window.addEventListener('load', resize);
+    resize();
+    animate();
+})();
+</script>
+<!-- ===== NEW YEAR 2027 FIREWORKS END ===== -->
 </body>
 </html>
